@@ -1,0 +1,30 @@
+digraph gh {
+graph [rankdir=LR];
+	node0 [label="Element 0\n data 0\n next 1\n prev 0"];
+	node1 [label="Element 1\n data 42\n next 2\n prev 0"];
+	node2 [label="Element 2\n data 43\n next 3\n prev 1"];
+	node3 [label="Element 3\n data 44\n next 0\n prev 2"];
+	node4 [label="Element 4\n data 0\n next 5\n prev -1"];
+	node5 [label="Element 5\n data 0\n next 0\n prev -1"];
+	free [label="Element Free\n data 4"];
+
+
+	node0 -> node1 [style=invis];
+	node1 -> node2 [style=invis];
+	node2 -> node3 [style=invis];
+	node3 -> node4 [style=invis];
+	node4 -> node5 [style=invis];
+	node0 -> node1 [color=blue];
+	node1 -> node2 [color=blue];
+	node2 -> node3 [color=blue];
+	node3 -> node0 [color=blue];
+	node4 -> node5 [color=blue];
+	node5 -> node0 [color=blue];
+	free -> node4 [color=red];
+
+
+	node0 -> node0 [color=green];
+	node1 -> node0 [color=green];
+	node2 -> node1 [color=green];
+	node3 -> node2 [color=green];
+}

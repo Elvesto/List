@@ -1,0 +1,22 @@
+digraph G {
+    // Атрибуты графа
+    graph [rankDir=LR, label="Пример работы с DOT", labelloc=t, fontname=Helvetica];
+    
+    // Атрибуты узлов по умолчанию
+    node [shape=box, style=filled, fillcolor=lightyellow];
+    
+    // Атрибуты рёбер по умолчанию
+    edge [color=gray, fontname=Helvetica];
+
+    // Узлы
+    node1 [label="El1", shape=rect];
+    Процесс_1;
+    Процесс_2;
+    Конец;
+
+    // Рёбра
+    node1 -> Процесс_1 [label="Данные"];
+    Процесс_1 -> Процесс_2 [label="Обработка"];
+    Процесс_1 -> Конец [label="Ошибка", color=red];
+    Процесс_2 -> Конец [label="Готово"];
+}

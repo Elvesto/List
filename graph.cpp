@@ -45,10 +45,10 @@ int createNode(List* list, FILE* f) {
     assert(list);
     assert(f);
 
-    for (int i = 0; i < (int)list->capacity; i++) {
-        fprintf(f, "\tnode%d [label=\"Element %d\\n data %d\\n next %d\\n prev %d\"];\n", i, i, (list->elements[i]).data, (list->elements[i]).next, (list->elements[i]).prev);
+    for (Index_t i = 0; i < list->capacity; i++) {
+        fprintf(f, "\tnode%ld [label=\"Element %ld\\n data %ld\\n next %ld\\n prev %ld\"];\n", i, i, (list->elements[i]).data, (list->elements[i]).next, (list->elements[i]).prev);
     }
-    fprintf(f, "\tfree [label=\"Element Free\\n data %d\"];\n", list->freeElemIndex);
+    fprintf(f, "\tfree [label=\"Element Free\\n data %ld\"];\n", list->freeElemIndex);
 
     fprintf(f, "\n\n");
 
@@ -59,20 +59,20 @@ int createConnection(List* list, FILE* f) {
     assert(list);
     assert(f);
 
-    for (int i = 0; i < (int)list->capacity - 1; i++) {
-        fprintf(f, "\tnode%d -> node%d [style=invis];\n", i, i+1);
+    for (Index_t i = 0; i < list->capacity - 1; i++) {
+        fprintf(f, "\tnode%ld -> node%ld [style=invis];\n", i, i+1);
     }
 
-    for (int i = 0; i < (int)list->capacity; i++) {
-        fprintf(f, "\tnode%d -> node%d [color=blue];\n", i, list->elements[i].next);
+    for (Index_t i = 0; i < list->capacity; i++) {
+        fprintf(f, "\tnode%ld -> node%ld [color=blue];\n", i, list->elements[i].next);
     }
-    fprintf(f, "\tfree -> node%d [color=red];\n", list->freeElemIndex);
+    fprintf(f, "\tfree -> node%ld [color=red];\n", list->freeElemIndex);
 
     fprintf(f, "\n\n");
 
-    for (int i = 0; i < (int)list->capacity; i++) {
+    for (Index_t i = 0; i < list->capacity; i++) {
         if (list->elements[i].prev != -1) {
-                fprintf(f, "\tnode%d -> node%d [color=green];\n", i, list->elements[i].prev);
+                fprintf(f, "\tnode%ld -> node%ld [color=green];\n", i, list->elements[i].prev);
         }
     }
 

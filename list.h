@@ -9,19 +9,26 @@
 err = ListVerify(list); \
 if (err) { return err; }
 
-#define FREE(ptr) free(ptr); ptr = NULL;
+#define FREE(ptr) do { free(ptr); ptr = NULL; } while(0)
 
 #define MAX(a, b) (a) < (b) ? (b) : (a)
 
-#define ERR_OR_LIVE(a) if (a) {return a;}
+#define REPORT_AND_RETURN(a) do { \
+    err = a; \
+    if (err) {\
+        printf("%s\n", errorToString(err));\
+        printf("file:line - %s:%d, func - %s\n", __FILE__, __LINE__, __FUNCTION__); \
+        return err;\
+        } \
+} while (0)
 
-const uint64_t KANAR = 0xDADA;
-const uint64_t POISON = 0xFADED;
-const uint64_t MIN_CAPACITY = 6;
-const int FAKE_ELEM_IDX = 0;
+typedef int64_t Index_t;
+typedef int64_t Value_t;
 
-typedef int Index_t;
-typedef int Value_t;
+const Value_t POISON = 0xFADED;
+const Index_t MIN_CAPACITY = 6;
+const Index_t FAKE_ELEM_IDX = 0;
+const Index_t POISON_IDX = -1;
 
 // FIXME int -> typedef list_value_t
 // NOTE int -> typedef list_index_t
@@ -32,39 +39,39 @@ struct Element {
 };
 
 struct List {
-    int leftKanar;
-    uint64_t capacity; // FIXME size_t
-    int freeElemIndex; // FIXME free elem index
+    Index_t capacity; // FIXME size_t
+    Index_t freeElemIndex; // FIXME free elem index
     Element* elements;
-    int rightKanar;
 };
 
 enum ListError {
     OK,
     NULL_PTR,
     ALLOCATION_ERROR,
-    INTEGRITY_ERROR,
     DIMENSION_ERROR,
     OUT_OF_RANGE,
-
+    FILE_DUMP_ERROR,
+    LINKED_ERROR,
 };
 
-int openDumpFile();
+ListError openDumpFile();
 
-ListError ListInit(List* list, uint64_t capacity);
+ListError ListInit(List* list, Index_t capacity);
 
 ListError ListDestroy(List* list);
 
-ListError ListInsertAfter(List* list, int element, uint64_t num, uint64_t* index);
+ListError ListInsertAfter(List* list, Value_t element, Index_t num, Index_t* index);
 
-ListError ListDeleteAt(List* list, uint64_t num); // FIXME delete at
+ListError ListDeleteAt(List* list, Index_t num); // FIXME delete at
 
 ListError ListVerify(List* list);
 
-int ListDump(List* list, ListError err = OK);
+int ListDump(List* list);
 
-ListError ListResize(List* list, uint64_t newCap);
+ListError ListResize(List* list, Index_t newCap);
 
-int closeDumpFile();
+ListError closeDumpFile();
+
+const char* errorToString(ListError err);
 
 #endif // LIST_H_ //  FIXME не забываем

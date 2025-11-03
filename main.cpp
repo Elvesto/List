@@ -4,50 +4,46 @@
 #include "graph.h"
 
 int main() {
-    if (openDumpFile() != 0) {
-        fprintf(stderr, "OPEN DUMP FILE ERROR\n");
-        return -1;
-    }
+    ListError err = {};
 
     List list = {};
-    ListError err = {};
-    uint64_t index = 0;
-    err = ListInit(&list, 6);
-    ERR_OR_LIVE(err);
+    Index_t index = 0;
+
+    REPORT_AND_RETURN(ListInit(&list, 6));
+    ListDump(&list);    
+    
+    REPORT_AND_RETURN(ListInsertAfter(&list, 42, 0, &index));
     ListDump(&list);
     
-    err = ListInsertAfter(&list, 42, 0, &index);
-    ERR_OR_LIVE(err);
+
+    REPORT_AND_RETURN(ListInsertAfter(&list, 43, 1, &index));
+    ListDump(&list);
+
+    REPORT_AND_RETURN(ListInsertAfter(&list, 44, 2, &index));
+    ListDump(&list);
+
+    REPORT_AND_RETURN(ListDeleteAt(&list, 3));
     ListDump(&list);
     
-    err = ListInsertAfter(&list, 43, 1, &index);
-    ERR_OR_LIVE(err);
+    REPORT_AND_RETURN(ListInsertAfter(&list, 42, 0, &index));
     ListDump(&list);
 
-    err = ListInsertAfter(&list, 44, 2, &index);
+    REPORT_AND_RETURN(ListInsertAfter(&list, 42, 0, &index));
     ListDump(&list);
-    ERR_OR_LIVE(err);
 
-    err = ListDeleteAt(&list, 3);
+    REPORT_AND_RETURN(ListInsertAfter(&list, 42, 0, &index));
     ListDump(&list);
-    ERR_OR_LIVE(err);
-    err = ListInsertAfter(&list, 42, 0, &index);
-    ERR_OR_LIVE(err);
+
+    REPORT_AND_RETURN(ListInsertAfter(&list, 42, 0, &index));
     ListDump(&list);
-    err = ListInsertAfter(&list, 42, 0, &index);
-    ERR_OR_LIVE(err);
+
+    REPORT_AND_RETURN(ListInsertAfter(&list, 42, 0, &index));
     ListDump(&list);
-    err = ListInsertAfter(&list, 42, 0, &index);
-    ERR_OR_LIVE(err);
-    ListDump(&list);
-    err = ListInsertAfter(&list, 42, 0, &index);
-    ERR_OR_LIVE(err);
-    ListDump(&list);
-    err = ListInsertAfter(&list, 42, 0, &index);
-    ERR_OR_LIVE(err);
+
+    REPORT_AND_RETURN(ListDeleteAt(&list, 1));
     ListDump(&list);
 
     ListDestroy(&list);
-    closeDumpFile();
+
     return 0;
 }

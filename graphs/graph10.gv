@@ -8,10 +8,10 @@ graph [rankdir=LR];
 	node5 [label="Element 5\n data 42\n next 4\n prev 6"];
 	node6 [label="Element 6\n data 42\n next 5\n prev 7"];
 	node7 [label="Element 7\n data 42\n next 6\n prev 0"];
-	node8 [label="Element 8\n data 0\n next 9\n prev -1"];
-	node9 [label="Element 9\n data 0\n next 10\n prev -1"];
-	node10 [label="Element 10\n data 0\n next 11\n prev -1"];
-	node11 [label="Element 11\n data -1094795586\n next 0\n prev -1"];
+	node8 [label="Element 8\n data 1027565\n next 9\n prev -1"];
+	node9 [label="Element 9\n data 1027565\n next 10\n prev -1"];
+	node10 [label="Element 10\n data 1027565\n next 11\n prev -1"];
+	node11 [label="Element 11\n data -4702111234474983746\n next 0\n prev -1"];
 	free [label="Element Free\n data 8"];
 
 

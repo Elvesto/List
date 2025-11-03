@@ -9,43 +9,45 @@ static const char* dumpFileName = "dump.html"; // FIXME fileName -> куда б�
 
 static FILE* dump = NULL; // FIXME
 
-int openDumpFile() {
+ListError openDumpFile() {
     dump = fopen(dumpFileName, "w");
     if (dump == NULL) {
         fprintf(stderr, "FILE NO OPEN\n");
-        return -1;
+        return FILE_DUMP_ERROR;
     }
-    return 0;
+
+    return OK;
 }
 
-ListError ListInit(List* list, uint64_t capacity) {
+ListError ListInit(List* list, Index_t capacity) {
     if (list == NULL) {
         return NULL_PTR;
     }
 
-    list->leftKanar = KANAR;
-    list->rightKanar = KANAR;
+    ListError err = OK;
+    err = openDumpFile();
+    if (err) { return err;}
+
     list->freeElemIndex = 1;
     list->capacity = MAX(MIN_CAPACITY, capacity); // FIXME если маленький capacity то выставлять каклй то минимальный размер, например 16
 
-    list->elements = (Element*)calloc(list->capacity, sizeof(Element));
+    list->elements = (Element*)calloc((uint64_t)list->capacity, sizeof(Element));
     if (list->elements == NULL) { // FIXME может быть стоит выставить тогда capacity = 0
-        list->capacity = 0;
+        list->capacity = -1;
         return ALLOCATION_ERROR;
     }
 
-    list->elements[FAKE_ELEM_IDX].data = 0; // FIXME const FakeElemIdx = 0
-    list->elements[FAKE_ELEM_IDX].next = 0;
-    list->elements[FAKE_ELEM_IDX].prev = 0;
+    list->elements[FAKE_ELEM_IDX].data = FAKE_ELEM_IDX; // FIXME const FakeElemIdx = 0
+    list->elements[FAKE_ELEM_IDX].next = FAKE_ELEM_IDX;
+    list->elements[FAKE_ELEM_IDX].prev = FAKE_ELEM_IDX;
 
-    for (uint64_t i = 1; i < list->capacity - 1; i++) {
-        list->elements[i].next = (int)i + 1;
-        list->elements[i].prev = -1;
+    for (Index_t i = 1; i < list->capacity - 1; i++) {
+        list->elements[i].next = i + 1;
+        list->elements[i].prev = POISON_IDX;
     }
-    list->elements[list->capacity - 1].prev = -1;
-    list->elements[list->capacity - 1].next = 0;
-    
-    ListError err = OK;
+    list->elements[list->capacity - 1].prev = POISON_IDX;
+    list->elements[list->capacity - 1].next = FAKE_ELEM_IDX;
+
     CHECK_LIST(list);
     return OK;
 }
@@ -55,15 +57,15 @@ ListError ListDestroy(List* list) {
     CHECK_LIST(list);
 
     FREE(list->elements); // FIXME макрос FREE(ptr) free(ptr); ptr = NULL
-    list->capacity = 0;
-    list->leftKanar = 0;
-    list->rightKanar = 0;
-    list->freeElemIndex = -1;
+    list->capacity = -1;
+    list->freeElemIndex = POISON_IDX;
+
+    err = closeDumpFile();
     
     return OK;
 }
 
-ListError ListInsertAfter(List* list, int element, uint64_t num, uint64_t* index) {
+ListError ListInsertAfter(List* list, Value_t element, Index_t num, Index_t* index) {
     ListError err = OK;
     CHECK_LIST(list);
 
@@ -72,28 +74,26 @@ ListError ListInsertAfter(List* list, int element, uint64_t num, uint64_t* index
     }
 
     if (list->freeElemIndex == 0) {
-            err = ListResize(list, list->capacity * 2);
-            if (err) {
-                return err;
-            }
+        err = ListResize(list, list->capacity * 2);
+        if (err) { return err; }
     }
-    int newFree = list->elements[list->freeElemIndex].next;
-    int newIndex = list->freeElemIndex;
-    int tempNext = list->elements[num].next;                // Запоминаю следующую связь элемента после которого хочу вставить                  |
-    /*if (tempNext == list->elements[list->freeElemIndex]) {
-        tempNext = 0;
-    }*/
-    list->elements[newIndex].data = element;            // Заполняю в свободную ячейку элемент                                              |
-    list->elements[newIndex].prev = (int)num;                // Prev вставляемого элемента ссылается на текущий                                  |
-    list->elements[newIndex].next = tempNext;               // Next вставляемого элемента ссылается на следующий после текущего                 |
+    Index_t newFree = list->elements[list->freeElemIndex].next;
+    Index_t newIndex = list->freeElemIndex;
+    Index_t tempNext = list->elements[num].next;                    // Запоминаю следующую связь элемента после которого хочу вставить                  |
+    list->elements[newIndex].data = element;                        // Заполняю в свободную ячейку элемент                                              |
+    list->elements[newIndex].prev = num;                            // Prev вставляемого элемента ссылается на текущий                                  |
+    list->elements[newIndex].next = tempNext;                       // Next вставляемого элемента ссылается на следующий после текущего                 |
+                                                                    //
+    list->elements[num].next = newIndex;                            // Next текущего элемента ссылается на вставляемый элемент                          |
+    if (tempNext != FAKE_ELEM_IDX) {
+        list->elements[tempNext].prev = newIndex;                   // prev следующего элемента ссылается на индекс нового элемента                     |       Ебал рот я это писать
+    } else {
+        list->elements[FAKE_ELEM_IDX].prev = newIndex;
+    }
 
-    list->elements[num].next = newIndex;                // Next текущего элемента ссылается на вставляемый элемент                          |
-    if (tempNext != 0)
-        list->elements[tempNext].prev = newIndex;                          // prev следующего элемента ссылается на индекс нового элемента                     |       Ебал рот я это писать
+    list->freeElemIndex = newFree;                                  // Свободный элемент меняется на следующий                                          |
 
-    list->freeElemIndex = newFree;                                 // Свободный элемент меняется на следующий                                          |
-
-    if (index) *index = (uint64_t)newIndex;
+    if (index) { *index = newIndex; } 
     CHECK_LIST(list);
 
     // printf("DEBUG: Inserted at %d\n", list->elements[num].next);
@@ -107,16 +107,16 @@ ListError ListInsertAfter(List* list, int element, uint64_t num, uint64_t* index
     return OK;
 } 
 
-ListError ListDeleteAt(List* list, uint64_t num) {
+ListError ListDeleteAt(List* list, Index_t num) {
     ListError err = OK;
     CHECK_LIST(list);
 
     list->elements[num].data = POISON;
     list->elements[list->elements[num].prev].next = list->elements[num].next;
     list->elements[list->elements[num].next].prev = list->elements[num].prev;
-    list->elements[num].prev = -1;
+    list->elements[num].prev = POISON_IDX;
     list->elements[num].next = list->freeElemIndex;
-    list->freeElemIndex = (int)num;
+    list->freeElemIndex = num;
     // list->freeEl;
     // list->freeEl = num;
 
@@ -133,18 +133,21 @@ ListError ListVerify(List* list) {
         return ALLOCATION_ERROR;
     }
 
-    if (list->leftKanar != KANAR || list->rightKanar != KANAR) {
-        return INTEGRITY_ERROR;
+    if (list->capacity == -1) {
+        return DIMENSION_ERROR;
     }
 
-    if (list->capacity == (uint64_t)-1) {
-        return DIMENSION_ERROR;
+    for (Index_t i = 1; i < list->capacity - 1; i++) {
+        Index_t next = list->elements[i].next;
+        if (next > list->capacity) {
+            return OUT_OF_RANGE;
+        }
     }
 
     return OK;
 }
 
-int ListDump(List* list, ListError err) {
+int ListDump(List* list) {
     if (list == NULL) {
         fprintf(stderr, "NULLPTR was passed to the dump\n");
         return -1;
@@ -153,16 +156,20 @@ int ListDump(List* list, ListError err) {
 
     fprintf(dump, "<pre>\n");
     fprintf(dump, "<h3> DUMP LIST №%d </h3>\n", counter);
-    fprintf(dump, "LIST [%p]\n", list);
+    // fprintf(dump, "LIST [%p]\n", list);
+    fprintf(dump, "LIST [%p] data [%p]\n", list, list->elements);
+    fprintf(dump, "FREE ELEMENT INDEX - %ld\n", list->freeElemIndex);
+
     char str[32] = {};
     sprintf(str, "graphs/graph%d.gv", counter);
     GraphCreate(list, str);
     fprintf(dump, "<img src=images/graph%d.png>\n", counter);
     counter++;
+
     return 0;
 }
 
-ListError ListResize(List* list, uint64_t newCap) {
+ListError ListResize(List* list, Index_t newCap) {
     ListError err = OK;
     CHECK_LIST(list);
     
@@ -171,31 +178,46 @@ ListError ListResize(List* list, uint64_t newCap) {
         return OK;
     }
 
-    Element* temp = (Element*)realloc(list->elements, newCap * sizeof(Element));
+    Element* temp = (Element*)realloc(list->elements, (uint64_t)newCap * sizeof(Element));
     if (temp == NULL) {
         ///ListDestroy(list); // FIXME ээээ бляяя
         return ALLOCATION_ERROR;
     }
     list->elements = temp;
-    
-    for (uint64_t i = list->capacity; i < newCap - 1; i++) {
-        list->elements[i].next = (int)i + 1;
-        list->elements[i].prev = -1;
-        list->elements[i].data = 0;
+
+    for (Index_t i = list->capacity; i < newCap - 1; i++) {
+        list->elements[i].next = i + 1;
+        list->elements[i].prev = POISON_IDX;
+        list->elements[i].data = POISON;
     }
 
     list->elements[newCap - 1].next = list->freeElemIndex;
-    list->elements[newCap - 1].prev = -1;
-    list->freeElemIndex = (int)list->capacity;  
+    list->elements[newCap - 1].prev = POISON_IDX;
+
+    list->freeElemIndex = list->capacity;  
     list->capacity = newCap; // FIXME если не выделилось то не обновлять
 
     CHECK_LIST(list);
     return OK;
 }
 
-int closeDumpFile() {
+ListError closeDumpFile() {
     if (dump != NULL) {
         fclose(dump);
     }
-    return 0;
+
+    return OK;
+}
+
+const char* errorToString(ListError err) {
+    switch(err) {
+        case OK:                                return "OK";
+        case NULL_PTR:                          return "NULL POINTER has been passed";
+        case ALLOCATION_ERROR:                  return "MEMORY ALLOCATION WAS NOT PERFORMED";
+        case DIMENSION_ERROR:                   return "ERROR RELATED TO LIST SIZE(CAPCITY)";
+        case OUT_OF_RANGE:                      return "ATTEMPT TO ACCESS A NON-EXISTENT ADDRESS";
+        case FILE_DUMP_ERROR:                   return "FILE DID NOT OPEN";
+        case LINKED_ERROR:                      return "CONNECTIONS DONT MATCH";
+        default:                                return "разраб что-то не пофиксил";
+    }
 }
